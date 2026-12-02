@@ -48,7 +48,10 @@ jobs:
           go test -count=1 ./...
 
   protocol-gates:
-    name: protocol (genprotocol 四门禁 + 向量 oracle)
+    name: protocol (docs 门禁 + 向量 oracle)
+    # 说明：check/ops 门禁依赖 rust/crates/protocol 与 go/pkg/schemadiff 生成产物，
+    # 属 polydb-gui（Rust）产品线范畴；server 拆分仓不含 rust，故在此只跑不依赖产品
+    # 代码的 docs 门禁与向量 oracle。完整 genprotocol 四门禁由聚合根 polydb 仓的 CI 承载。
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -70,18 +73,13 @@ jobs:
           else
             git clone --depth 1 https://github.com/Ben-guanzhi/workspace-spec.git "$dest"
           fi
-      - name: genprotocol 四门禁（ts --check / check / ops --check / docs）
+      - name: docs（文档 POLYDB_* 标识符在源码中可解析）
         working-directory: tools/genprotocol
-        run: |
-          # 契约根指向 workspace-spec 迁移产物（其本身含 schemas/，解耦后 genprotocol 可直接加载）
-          export POLYDB_SPEC_ROOT="$GITHUB_WORKSPACE/../workspace-spec/migrated"
-          go run . gen-ops
-          go run . ts --check
-          go run . check
-          go run . ops --check
-          go run . docs
+        env:
+          POLYDB_SPEC_ROOT: "$GITHUB_WORKSPACE/../workspace-spec/migrated"
+        run: go run . docs
 
-      - name: vector oracle (独立推导，不读两端实现)
+      - name: vector oracle（独立推导，不读两端实现）
         working-directory: tools/oracle
         env:
           POLYDB_SPEC_ROOT: "$GITHUB_WORKSPACE/../workspace-spec/migrated"
