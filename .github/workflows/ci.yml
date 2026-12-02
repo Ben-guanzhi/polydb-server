@@ -1,0 +1,47 @@
+# polydb-server CI（Go 服务端产品线，来自 polydb 逻辑拆仓）
+# 只跑本仓自身的 Go 构建/测试与静态检查。
+#
+# 协议/契约门禁（genprotocol 四门禁 + 向量 oracle）统一由 workspace-spec 的
+# spec-gates CI 覆盖，新仓不重复跨仓拉取契约产物。
+#
+# 新仓 go.mod 用 versioned require github.com/Ben-guanzhi/dbcore（已发布），无需 replace。
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go (fmt / vet / build / test)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            gofmt -l .; exit 1
+          fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: build & test
+        run: |
+          set -eu
+          go build ./...
+          go test -count=1 ./...
