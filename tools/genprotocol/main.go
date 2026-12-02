@@ -56,19 +56,37 @@ func main() {
 }
 
 // productRoot 定位 polydb 产品仓根（含 spec/rust/go/web 产物目录）。
-// 从当前目录向上查找含 spec/schemas/common.json 的目录。
+//
+// 从当前目录向上查找含 spec/schemas/common.json 的目录；若找不到本地 spec
+// （如拆仓后的独立产品仓，没有 spec/），退而查找含 tools/genprotocol 的目录
+// 作为产品根——这样从 tools/genprotocol 运行时，上调两级即得到仓根，
+// 不会错误地一路走到文件系统根目录。
 func productRoot() string {
 	dir, _ := os.Getwd()
+	start := dir
 	for {
 		if _, err := os.Stat(filepath.Join(dir, "spec", "schemas", "common.json")); err == nil {
 			return dir
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
-			return ""
+			break
 		}
 		dir = parent
 	}
+	// 无本地 spec：从起点向上找含 tools/genprotocol 的目录作为产品根。
+	dir = start
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "tools", "genprotocol", "main.go")); err == nil {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			break
+		}
+		dir = parent
+	}
+	return start
 }
 
 // specRoot 定位契约根目录（含 schemas/common.json），用于四门禁加载契约。
