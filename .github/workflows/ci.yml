@@ -1,8 +1,9 @@
 # polydb-server CI（Go 服务端产品线，来自 polydb 逻辑拆仓）
-# 只跑本仓自身的 Go 构建/测试与静态检查。
+# 本仓跑自身 Go 构建/测试 + 协议防漂移（genprotocol 四门禁）+ 向量 oracle 独立推导。
 #
-# 协议/契约门禁（genprotocol 四门禁 + 向量 oracle）统一由 workspace-spec 的
-# spec-gates CI 覆盖，新仓不重复跨仓拉取契约产物。
+# 协议/契约产物由 workspace-spec 维护；本仓的 tools/genprotocol 从本仓 spec 或
+# 指定 --spec 指向契约根加载（拆分后本仓无本地 spec，CI 通过 --spec 指向
+# workspace-spec 迁移产物），向量 oracle 用 Python 独立推导，避免两端共享误解。
 #
 # 新仓 go.mod 用 versioned require github.com/Ben-guanzhi/dbcore（已发布），无需 replace。
 
@@ -45,3 +46,51 @@ jobs:
           set -eu
           go build ./...
           go test -count=1 ./...
+
+  protocol-gates:
+    name: protocol (genprotocol 四门禁 + 向量 oracle)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      # 契约产物指向 workspace-spec 的迁移副本（拆分后本仓无本地 spec）；
+      # 通过私有仓 checkout 拉 workspace-spec（repo scope 凭据）。
+      - name: checkout workspace-spec (contract root)
+        env:
+          WS_SPEC_TOKEN: ${{ secrets.WS_SPEC_CHECKOUT_TOKEN }}
+        run: |
+          set -eu
+          dest="$(dirname "$GITHUB_WORKSPACE")/../workspace-spec"
+          if [ -n "${WS_SPEC_TOKEN:-}" ]; then
+            hdr="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$WS_SPEC_TOKEN" | base64 -w0)"
+            git -c "http.extraheader=$hdr" clone --depth 1 https://github.com/Ben-guanzhi/workspace-spec.git "$dest"
+          else
+            git clone --depth 1 https://github.com/Ben-guanzhi/workspace-spec.git "$dest"
+          fi
+      - name: genprotocol 四门禁（ts --check / check / ops --check / docs）
+        working-directory: tools/genprotocol
+        run: |
+          # 契约根指向 workspace-spec 迁移产物（其本身含 schemas/，解耦后 genprotocol 可直接加载）
+          export POLYDB_SPEC_ROOT="$GITHUB_WORKSPACE/../workspace-spec/migrated"
+          go run . gen-ops
+          go run . ts --check
+          go run . check
+          go run . ops --check
+          go run . docs
+
+      - name: vector oracle (独立推导，不读两端实现)
+        working-directory: tools/oracle
+        env:
+          POLYDB_SPEC_ROOT: "$GITHUB_WORKSPACE/../workspace-spec/migrated"
+        run: |
+          # 刻意用 Python：跨语言不可能共享同一语言层面的误解，可独立发现两端共同错误。
+          set -eu
+          python3 select_vectors_oracle.py --check
+          python3 selftest.py
+          python3 diff_vectors_oracle.py --check
+          python3 diff_selftest.py
+          python3 ddl_vectors_oracle.py --check
+          python3 ddl_selftest.py
