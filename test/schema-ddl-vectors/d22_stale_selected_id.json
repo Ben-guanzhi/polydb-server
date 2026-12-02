@@ -1,0 +1,48 @@
+{
+  "name": "d22_stale_selected_id",
+  "note": "复用 d14 的同一对快照（同表混合四种动作，`t/qty/alter_column` 改类型 ⇒ 整表重建），但勾选里塞了一个计划中不存在的 `t/ghost/drop_index` ⇒ 勾选校验先报「条目不在当前比对计划里」，generate 根本跑不到。它钉两件事：① stale 分支**优先于**整组校验（此处整组也确实没勾全，报的却是 stale）；② 失效 id 在文案里的列举口径。期望值是 error_code/error_message，`expected` 为空。",
+  "options": { "ignore_defaults": false, "select_destructive": true },
+  "source": {
+    "kind": "sqlite",
+    "schema": "main",
+    "tables": [
+      {
+        "name": "t",
+        "type": "table",
+        "columns": [
+          { "name": "id", "data_type": "INTEGER", "nullable": false, "ordinal_position": 1, "is_primary_key": true },
+          { "name": "qty", "data_type": "INTEGER", "nullable": true, "ordinal_position": 2 }
+        ],
+        "indexes": [
+          { "name": "sqlite_autoindex_t_1", "unique": true, "primary": true, "columns": [ { "name": "id", "position": 1 } ] },
+          { "name": "idx_qty", "unique": false, "columns": [ { "name": "qty", "position": 1 } ] }
+        ],
+        "foreign_keys": []
+      }
+    ]
+  },
+  "target": {
+    "kind": "sqlite",
+    "schema": "main",
+    "tables": [
+      {
+        "name": "t",
+        "type": "table",
+        "columns": [
+          { "name": "id", "data_type": "INTEGER", "nullable": false, "ordinal_position": 1, "is_primary_key": true },
+          { "name": "qty", "data_type": "TEXT", "nullable": true, "ordinal_position": 2 },
+          { "name": "name", "data_type": "TEXT", "nullable": false, "ordinal_position": 3 }
+        ],
+        "indexes": [
+          { "name": "sqlite_autoindex_t_1", "unique": true, "primary": true, "columns": [ { "name": "id", "position": 1 } ] },
+          { "name": "idx_name", "unique": false, "columns": [ { "name": "name", "position": 1 } ] }
+        ],
+        "foreign_keys": []
+      }
+    ]
+  },
+  "selected": ["t/idx_qty/drop_index", "t/ghost/drop_index"],
+  "expected": null,
+  "error_code": "POLYDB_ERR_INVALID_PARAM",
+  "error_message": "勾选的条目不在当前比对计划里：t/ghost/drop_index（请重新比对后再执行）"
+}

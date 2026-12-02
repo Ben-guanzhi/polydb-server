@@ -1,0 +1,48 @@
+{
+  "name": "d23_rebuild_group_must_be_selected_whole",
+  "note": "复用 d14 的同一对快照，只勾那组里的 `t/qty/alter_column` 一条 ⇒ 报「表 t 需要整表重建，同表变更必须整组勾选」。缺的三条按**计划序**列举（`t/idx_qty/drop_index` 相位 20 → `t/name/add_column` 相位 60 → `t/idx_name/add_index` 相位 80），不是勾选序。表名用显示大小写、id 用「、」连接。它钉缺组分支与这个列举顺序。",
+  "options": { "ignore_defaults": false, "select_destructive": true },
+  "source": {
+    "kind": "sqlite",
+    "schema": "main",
+    "tables": [
+      {
+        "name": "t",
+        "type": "table",
+        "columns": [
+          { "name": "id", "data_type": "INTEGER", "nullable": false, "ordinal_position": 1, "is_primary_key": true },
+          { "name": "qty", "data_type": "INTEGER", "nullable": true, "ordinal_position": 2 }
+        ],
+        "indexes": [
+          { "name": "sqlite_autoindex_t_1", "unique": true, "primary": true, "columns": [ { "name": "id", "position": 1 } ] },
+          { "name": "idx_qty", "unique": false, "columns": [ { "name": "qty", "position": 1 } ] }
+        ],
+        "foreign_keys": []
+      }
+    ]
+  },
+  "target": {
+    "kind": "sqlite",
+    "schema": "main",
+    "tables": [
+      {
+        "name": "t",
+        "type": "table",
+        "columns": [
+          { "name": "id", "data_type": "INTEGER", "nullable": false, "ordinal_position": 1, "is_primary_key": true },
+          { "name": "qty", "data_type": "TEXT", "nullable": true, "ordinal_position": 2 },
+          { "name": "name", "data_type": "TEXT", "nullable": false, "ordinal_position": 3 }
+        ],
+        "indexes": [
+          { "name": "sqlite_autoindex_t_1", "unique": true, "primary": true, "columns": [ { "name": "id", "position": 1 } ] },
+          { "name": "idx_name", "unique": false, "columns": [ { "name": "name", "position": 1 } ] }
+        ],
+        "foreign_keys": []
+      }
+    ]
+  },
+  "selected": ["t/qty/alter_column"],
+  "expected": null,
+  "error_code": "POLYDB_ERR_INVALID_PARAM",
+  "error_message": "表 t 需要整表重建，同表变更必须整组勾选：缺少 t/idx_qty/drop_index、t/name/add_column、t/idx_name/add_index"
+}
