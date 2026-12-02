@@ -28,7 +28,9 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          # go.mod 的 go 1.26 会让 CI 用 1.26 的 gofmt，与本地 1.27 规则不一致
+          # （compare.go 在 1.26 下被误报未格式化）。统一到 1.27 消除版本漂移。
+          go-version: '1.27'
           cache-dependency-path: go.sum
 
       - name: gofmt
