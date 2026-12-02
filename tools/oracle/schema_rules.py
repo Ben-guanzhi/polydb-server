@@ -50,6 +50,12 @@ _SPEC_REL = os.path.join("spec", "schemas", "schemadiff-ops.json")
 
 
 def _spec_path():
+    # 契约根优先级：POLYDB_SPEC_ROOT（拆仓后指向 vendored 契约，如 server 拆分仓的
+    # vendor-contract/）→ 默认 polydb/spec（聚合根本地）。oracle 只读契约，不读实现，
+    # 两种来源都是契约真相源（L0）。
+    env = os.environ.get("POLYDB_SPEC_ROOT")
+    if env:
+        return os.path.join(os.path.abspath(env), _SPEC_REL)
     here = os.path.dirname(os.path.abspath(__file__))
     root = os.path.abspath(os.path.join(here, "..", ".."))
     return os.path.join(root, _SPEC_REL)
