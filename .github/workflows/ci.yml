@@ -68,19 +68,18 @@ jobs:
       # 契约产物 vendored 在本仓 vendor-contract/（workspace-spec/migrated 的副本，
       # MANIFEST 18 契约自校验通过）。拆分仓自包含，不依赖私有仓 checkout 或 secret，
       # CI 在无凭据时也能跑。同步更新：把 workspace-spec/migrated 复制到 vendor-contract。
-      # 注意：Actions 的 env 值不用 `$VAR` 展开（仅 `${{ }}` 可展开），故用 env.GITHUB_WORKSPACE。
+      # 注意：CI run 脚本里 $GITHUB_WORKSPACE 由 Actions 直接提供，无需经 env 块展开。
       - name: docs（文档 POLYDB_* 标识符在源码中可解析）
         working-directory: tools/genprotocol
-        env:
-          POLYDB_SPEC_ROOT: "${{ env.GITHUB_WORKSPACE }}/vendor-contract"
-        run: go run . docs
+        run: |
+          export POLYDB_SPEC_ROOT="$GITHUB_WORKSPACE/vendor-contract"
+          go run . docs
 
       - name: vector oracle（独立推导，不读两端实现）
         working-directory: tools/oracle
-        env:
-          POLYDB_SPEC_ROOT: "${{ env.GITHUB_WORKSPACE }}/vendor-contract"
         run: |
           # 刻意用 Python：跨语言不可能共享同一语言层面的误解，可独立发现两端共同错误。
+          export POLYDB_SPEC_ROOT="$GITHUB_WORKSPACE/vendor-contract"
           set -eu
           python3 select_vectors_oracle.py --check
           python3 selftest.py
