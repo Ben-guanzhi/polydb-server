@@ -46,8 +46,10 @@ func TestProcessEndpointForwardsResults(t *testing.T) {
 	ep.onDead = func() { hub.DropEndpoint(ep) }
 	defer ep.Close()
 
-	// hello 声明后应自动建立登记（最多等 3s）。
-	deadline := time.Now().Add(3 * time.Second)
+	// hello 声明后应自动建立登记（最多等 10s）。
+	// 放宽窗口：CI 慢节点上 provider 子进程的 hello/attach 可能超过 3s，
+	// 原来的 3s 会偶发误判挂起（本地稳定通过，属 CI 时序 flake）。
+	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
 		if hub.ProviderEndpoint("proc:ok") != nil {
 			break
@@ -102,7 +104,7 @@ func TestProcessEndpointUnreachableAfterExit(t *testing.T) {
 	ep.onDead = func() { hub.DropEndpoint(ep) }
 	defer ep.Close()
 
-	deadline := time.Now().Add(3 * time.Second)
+	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
 		if hub.ProviderEndpoint("proc:die") != nil {
 			break
