@@ -34,7 +34,7 @@ type selectVector struct {
 }
 
 func selectVectorsDir() string {
-	return filepath.Join("..", "..", "..", "test", "schema-select-vectors")
+	return findVectorsDir("schema-select-vectors")
 }
 
 func selectVectorFiles(t *testing.T) []string {

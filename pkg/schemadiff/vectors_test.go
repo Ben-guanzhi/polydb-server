@@ -27,8 +27,7 @@ type vector struct {
 // name 只进失败消息，写错**不会**让任何断言变红，只会把排查引到另一份文件上
 // ——d22/d23 曾长期顶着 d14 的 name，就是这条断言缺位留下的。
 // 文件名在目录内本就唯一，所以「等于自己文件名」已经蕴含「语料内 name 不重复」，无需另设查重。
-func checkVectorName(t *testing.T, fileName, name string) {
-	t.Helper()
+func checkVectorName(t *testing.T, fileName, name string) {	t.Helper()
 	file := filepath.Base(fileName)
 	if want := strings.TrimSuffix(file, ".json"); name != want {
 		t.Fatalf("%s 的 name 写成 %q，与文件名不符", file, name)
@@ -37,7 +36,7 @@ func checkVectorName(t *testing.T, fileName, name string) {
 
 func loadVectors(t *testing.T) []vector {
 	t.Helper()
-	dir := filepath.Join("..", "..", "..", "test", "schema-diff-vectors")
+	dir := findVectorsDir("schema-diff-vectors")
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatalf("读取向量目录失败：%v", err)
@@ -125,4 +124,28 @@ func dump(t *testing.T, entries []Entry) string {
 		t.Fatalf("序列化失败：%v", err)
 	}
 	return string(b)
+}
+
+// findVectorsDir 定位共享向量目录。
+//
+// 路径对聚合 polydb 仓（go/pkg/schemadiff）与独立 server 拆分仓
+// （pkg/schemadiff，根即 go.mod）深度不同，硬编码相对路径会随拆分变红。
+// 这里从当前包目录向上查找第一个含 `test/<name>` 的目录，两种布局都适用。
+func findVectorsDir(name string) string {
+	dir, err := os.Getwd()
+	if err != nil {
+		panic(err)
+	}
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "test", name)); err == nil {
+			return filepath.Join(dir, "test", name)
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			break
+		}
+		dir = parent
+	}
+	// 找不到：退回原始相对路径（聚合仓的直接位置），保持旧行为可诊断。
+	return filepath.Join("..", "..", "..", "test", name)
 }

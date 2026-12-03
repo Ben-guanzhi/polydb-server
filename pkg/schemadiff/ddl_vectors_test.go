@@ -31,7 +31,7 @@ type ddlVector struct {
 	ErrorMessage string    `json:"error_message"`
 }
 
-func ddlVectorsDir() string { return filepath.Join("..", "..", "..", "test", "schema-ddl-vectors") }
+func ddlVectorsDir() string { return findVectorsDir("schema-ddl-vectors") }
 
 func ddlVectorFiles(t *testing.T) []string {
 	t.Helper()
