@@ -26,7 +26,7 @@ type paramVector struct {
 }
 
 func TestParamVectors(t *testing.T) {
-	dir := filepath.Join("..", "..", "..", "test", "param-vectors")
+	dir := findParamVectorsDir()
 	files, err := filepath.Glob(filepath.Join(dir, "*.json"))
 	if err != nil || len(files) == 0 {
 		t.Fatalf("向量语料缺失: %v (%d files)", err, len(files))
@@ -74,4 +74,27 @@ func joinComma(s []string) string {
 		out += x
 	}
 	return out
+}
+
+// findParamVectorsDir 定位共享向量目录。
+//
+// 路径对聚合 polydb 仓（go/pkg/appcore）与独立 server 拆分仓
+// （pkg/appcore，根即 go.mod）深度不同，硬编码相对路径会随拆分变红。
+// 从当前包目录向上查找第一个含 test/param-vectors 的目录，两种布局都适用。
+func findParamVectorsDir() string {
+	dir, err := os.Getwd()
+	if err != nil {
+		panic(err)
+	}
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "test", "param-vectors")); err == nil {
+			return filepath.Join(dir, "test", "param-vectors")
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			break
+		}
+		dir = parent
+	}
+	return filepath.Join("..", "..", "..", "test", "param-vectors")
 }
