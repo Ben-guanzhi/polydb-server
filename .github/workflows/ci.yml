@@ -32,6 +32,10 @@ jobs:
           # （compare.go 在 1.26 下被误报未格式化）。统一到 1.27 消除版本漂移。
           go-version: '1.27'
           cache-dependency-path: go.sum
+        env:
+          # server 拆分仓无本地 polydb/spec；向量测试与文档门禁用 vendored 契约根，
+          # 与聚合根的 POLYDB_SPEC_ROOT=workspace-spec/migrated 同口径。
+          POLYDB_SPEC_ROOT: "$GITHUB_WORKSPACE/vendor-contract"
 
       - name: gofmt
         run: |
