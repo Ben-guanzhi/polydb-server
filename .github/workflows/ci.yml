@@ -48,10 +48,10 @@ jobs:
         run: go vet ./...
 
       - name: build & test
-        env:
-          # 向量测试与 schemadiff 用例依赖 vendored 契约根（拆分仓无本地 polydb/spec）。
-          POLYDB_SPEC_ROOT: "$GITHUB_WORKSPACE/vendor-contract"
         run: |
+          # 向量测试与 schemadiff 用例依赖 vendored 契约根（拆分仓无本地 polydb/spec）。
+          # $GITHUB_WORKSPACE 由 CI run 脚本直接展开为实际工作区路径。
+          export POLYDB_SPEC_ROOT="$GITHUB_WORKSPACE/vendor-contract"
           set -eu
           go build ./...
           go test -count=1 ./...
